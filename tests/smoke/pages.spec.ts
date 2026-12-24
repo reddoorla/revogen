@@ -63,3 +63,15 @@ test("404 page renders the custom error component", async ({ page }) => {
   await expect(page.getByText("404", { exact: false }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("an unknown surgical-grafts uid is a 404, not a 500", async ({ page }) => {
+  // The surgical-grafts loader let Prismic's not-found error through, so a
+  // mistyped or stale product link answered "500 Internal Error".
+  const errors = attachConsoleWatcher(page, [/Failed to load resource.*404/i]);
+  const response = await page.goto("/surgical-grafts/this-uid-does-not-exist", {
+    waitUntil: "domcontentloaded",
+  });
+  expect(response?.status()).toBe(404);
+  await expect(page.getByText("404", { exact: false }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
