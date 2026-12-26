@@ -24,6 +24,16 @@ async function thrown(run: Promise<unknown>): Promise<{ status?: number; name?: 
   );
 }
 
+// Prismic's own answer to /surgical-grafts/a%5C, 2026-12-26.
+const unparsable = {
+  status: 400,
+  body: {
+    type: "api_parsing_error",
+    message: "']' expected but '[' found on line:1 col:2 in query",
+    pos: { line: 1, column: 2, id: 0, location: "query" },
+  },
+};
+
 test.describe("surgical-grafts loader", () => {
   const loadGraft = async (uid: string, fetch: typeof globalThis.fetch) => {
     const { load } = await server.load<{ load: Load }>(
@@ -48,13 +58,7 @@ test.describe("surgical-grafts loader", () => {
   });
 
   test("a uid that breaks the query is a 404", async () => {
-    // Prismic's own answer to /surgical-grafts/a%5C, 2026-12-26.
-    const parsing = {
-      type: "api_parsing_error",
-      message: "']' expected but '[' found on line:1 col:2 in query",
-      pos: { line: 1, column: 2, id: 0, location: "query" },
-    };
-    const e = await thrown(loadGraft("a\\", prismicFetch({ status: 400, body: parsing })));
+    const e = await thrown(loadGraft("a\\", prismicFetch(unparsable)));
     expect(e).toMatchObject({ status: 404 });
   });
 
@@ -62,7 +66,8 @@ test.describe("surgical-grafts loader", () => {
   // Redirect, both of which carry a `status`.
   for (const [name, fetch] of [
     ["Prismic answers 500", prismicFetch({ status: 500, body: { message: "Internal error" } })],
-    ["Prismic refuses access", prismicFetch({ status: 403, body: { error: "Access denied" } })],
+    ["Prismic refuses access", prismicFetch({ status: 401, body: { message: "Access denied" } })],
+    ["Prismic refuses an ordinary uid's query", prismicFetch(unparsable)],
     ["the repository is missing", prismicFetch(found(), { status: 404, body: {} })],
     ["Prismic cannot be reached", prismicFetch(new TypeError("fetch failed"))],
   ] as const) {
