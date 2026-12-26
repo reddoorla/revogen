@@ -1,5 +1,5 @@
 {
-  "$comment": "The client's copy approvals of 2026-11-06 (Erik's two annotated PDFs, workspace briefs/2026-11-06-revogen-copy-approvals/evidence). Each applied line is copied exactly, marks and punctuation included. 'held' entries are short stems of deferred or ambiguous annotations (so a reworded held claim is still caught) and must not appear on any page in the sitemap, or in heldRoutes, until the client answers. Content rows live in the Prismic release named for this ask; this file covers what the code renders. Erik's 11-12 asks in #revogen (workspace briefs/2026-11-12-cockpit/revogen-homepage-worker-brief.md) apply the eyebrow, drop the hero wordmark, set the hero text to 90% of its former size (h2 40px/25px), and activate the Wound Care and Ocular one-liners from the Verbatim Pulls PDF p2.",
+  "$comment": "The client's copy approvals of 2026-11-06 (Erik's two annotated PDFs, workspace briefs/2026-11-06-revogen-copy-approvals/evidence). Each applied line is copied exactly, marks and punctuation included. 'held' entries are short stems of deferred or ambiguous annotations (so a reworded held claim is still caught) and must not appear on any page in the sitemap, or in heldRoutes, until the client answers. Content rows live in the Prismic release named for this ask; this file covers what the code renders. Erik's 11-12 asks in #revogen (workspace briefs/2026-11-12-cockpit/revogen-homepage-worker-brief.md) apply the eyebrow, drop the hero wordmark, set the hero text to 90% of its former size (h2 40px/25px), and activate the Wound Care and Ocular one-liners from the Verbatim Pulls PDF p2. 'deferredIds' are the held rows still waiting on the client's answer: each must stay in 'held' and out of 'applied', so remove an ID only when that answer arrives. A row with 'hover' is a home card's line at desktop width, where it shows only while the pointer is on that card.",
   "applied": [
     {
       "id": "W1-eyebrow",
@@ -86,6 +86,27 @@
       "text": "Easy to Apply. Multiple Indications."
     },
     {
+      "id": "W3-surgical-oneliner-hover",
+      "source": "Website Copy p2, Surgical Grafts one-liner, 'Good'",
+      "route": "/",
+      "hover": "/surgical-grafts",
+      "text": "Empowering Surgeons with Advanced Allograft Solutions."
+    },
+    {
+      "id": "W3-wound-oneliner-hover",
+      "source": "Website Copy p2, Wound Care one-liner (RevoShield+ Brochure); activated by Erik, #revogen 11-12 8:00am PT",
+      "route": "/",
+      "hover": "/wound-care",
+      "text": "Acute or Chronic Wound Covering"
+    },
+    {
+      "id": "W3-ocular-oneliner-hover",
+      "source": "Website Copy p2, Ocular one-liner (RevoShield Ocular Brochure, cover); activated by Erik, #revogen 11-12 8:00am PT",
+      "route": "/",
+      "hover": "/ocular",
+      "text": "Easy to Apply. Multiple Indications."
+    },
+    {
       "id": "V-footer-desktop",
       "source": "Variances p1 notes: no (R) in footer; capital G in live text",
       "route": "/",
@@ -134,6 +155,14 @@
         "short_name": "RevoGen"
       }
     }
+  ],
+  "deferredIds": [
+    "V1-revogro-composition",
+    "V1-graft-extender",
+    "V3-cancellx-claim",
+    "V3-cancellx-brochure",
+    "W6-disclaimer",
+    "W6-hctp"
   ],
   "held": [
     {

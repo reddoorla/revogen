@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 
 test.setTimeout(120_000);
 import manifest from "./approved-copy.json" with { type: "json" };
@@ -21,6 +21,7 @@ type Applied = {
   pattern?: string;
   opaque?: boolean;
   mobile?: boolean;
+  hover?: string;
   expectStatus?: number;
   css?: Record<string, string>;
   count?: number;
@@ -46,6 +47,22 @@ async function homeCardsReady(page: Page) {
   });
 }
 
+// On desktop a card shows its line only while the pointer is on it, so a card
+// wired to another card's theme would show the wrong line, or two (#141).
+async function expectLineOnHover(page: Page, href: string, line: string) {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  // Hydrating scrolls the page to the top; a pointer placed before that is lost.
+  await expect(page.locator("html[data-hydrated]")).toBeAttached({ timeout: 20_000 });
+  const cards = page.locator("section[data-slice-type='home_page_anim'] a");
+  await expect(cards.first()).toBeAttached({ timeout: 20_000 });
+  await expect(cards.locator("p")).toHaveCount(0);
+  const card = page.locator(`section[data-slice-type='home_page_anim'] a[href='${href}']`);
+  await card.hover();
+  await expect(card.locator("p")).toHaveText(line);
+  await expect(cards.locator("p")).toHaveCount(1);
+}
+
 for (const row of manifest.applied as Applied[]) {
   test(`approved copy ${row.id} renders exactly`, async ({ page, request }) => {
     if (row.json) {
@@ -53,6 +70,10 @@ for (const row of manifest.applied as Applied[]) {
       expect(res.status()).toBe(200);
       const body = JSON.parse(await res.text()) as Record<string, string>;
       for (const [k, v] of Object.entries(row.json)) expect(body[k]).toBe(v);
+      return;
+    }
+    if (row.hover) {
+      await expectLineOnHover(page, row.hover, row.text ?? "");
       return;
     }
     if (row.mobile) await page.setViewportSize({ width: 390, height: 844 });
@@ -82,9 +103,19 @@ for (const row of manifest.applied as Applied[]) {
   });
 }
 
+test("a deferred annotation stays held until the client answers", () => {
+  const held = manifest.held.map((row) => row.id);
+  const applied = manifest.applied.map((row) => row.id);
+  expect(manifest.deferredIds.length).toBeGreaterThan(0);
+  for (const id of manifest.deferredIds) {
+    expect(held, `${id} is deferred, so it belongs in held`).toContain(id);
+    expect(applied, `${id} is deferred, so it must not be applied`).not.toContain(id);
+  }
+});
+
 // Every page the sitemap lists, plus any listed by hand, so a page added
 // later is covered without editing this file.
-test("held annotations have not reached any page", async ({ page, request }) => {
+async function forEachPage(page: Page, request: APIRequestContext, check: Check) {
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
   const fromSitemap = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(
@@ -95,15 +126,46 @@ test("held annotations have not reached any page", async ({ page, request }) => 
   for (const route of routes) {
     if (route === "/") await homeCardsReady(page);
     else expect((await page.goto(route))?.status(), `${route} must exist`).toBe(200);
-    // The visible text, plus the head a search result or a share card shows.
+    // The head a search result or a share card shows.
     const head = await page
       .locator("title, meta[name='description'], meta[property^='og:']")
       .evaluateAll((els) => els.map((e) => e.textContent || e.getAttribute("content") || ""));
-    const body = fold([await page.locator("body").textContent(), ...head].join(" "));
+    await check(route, head);
+  }
+}
+type Check = (route: string, head: string[]) => Promise<void>;
+
+test("held annotations have not reached any page", async ({ page, request }) => {
+  await forEachPage(page, request, async (route, head) => {
+    // Text only a screen reader gets counts too (#134).
+    const attributes = await page
+      .locator("[alt], [aria-label]")
+      .evaluateAll((els) =>
+        els.flatMap((e) => [e.getAttribute("alt") ?? "", e.getAttribute("aria-label") ?? ""]),
+      );
+    const text = await page.locator("body").textContent();
+    const body = fold([text, ...head, ...attributes].join(" "));
     for (const row of manifest.held) {
       expect(body, `${row.id} (${row.source}) is held, found on ${route}`).not.toContain(
         fold(row.text),
       );
     }
-  }
+  });
+});
+
+// The client's GLOBAL note: "RevoGen", with a capital G, wherever it is live
+// text or a tab title. Prismic's text is the editor's to type, so this reads the
+// pages (#132). Uploaded files keep their own names ("Revogen Study Guide.pdf"),
+// which reach a page only in the data scripts skipped here.
+test("no page spells the name with a lowercase g", async ({ page, request }) => {
+  await forEachPage(page, request, async (route, head) => {
+    const visible = await page.locator("body").evaluate((body) => {
+      const copy = body.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll("script, style, noscript").forEach((e) => e.remove());
+      return copy.textContent ?? "";
+    });
+    expect(visible, `${route} shows the name at all`).toContain("RevoGen");
+    const wrong = [visible, ...head].join("\n").match(/.{0,40}\bRevogen\b.{0,40}/g) ?? [];
+    expect(wrong, `"Revogen" on ${route}`).toEqual([]);
+  });
 });
