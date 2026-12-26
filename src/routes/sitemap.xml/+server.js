@@ -21,7 +21,9 @@ const TYPE_PATHS = {
 
 export async function GET({ fetch }) {
   const client = createClient({ fetch });
-  const docs = await client.dangerouslyGetAll().catch(() => []);
+  // No catch: this runs only at build time, where a Prismic failure must stop the
+  // build. Swallowed, it shipped an empty sitemap and nothing said so (#109).
+  const docs = await client.dangerouslyGetAll();
 
   const urls = [];
   for (const doc of docs) {
