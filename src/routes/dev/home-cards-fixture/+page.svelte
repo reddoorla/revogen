@@ -1,6 +1,7 @@
 <script lang="ts">
   // The home cards as an editor would fill them, for tests/content/home-cards.spec.ts
-  // (#161). No live page fills them yet. Behind the /dev guard.
+  // (#161): half-filled and surplus rows too, which the live page does not have.
+  // Behind the /dev guard.
   import type { Content } from "@prismicio/client";
   import HomePageAnim from "$lib/slices/HomePageAnim/index.svelte";
 

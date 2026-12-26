@@ -56,7 +56,6 @@ async function expectLineOnHover(page: Page, href: string, line: string) {
   await expect(page.locator("html[data-hydrated]")).toBeAttached({ timeout: 20_000 });
   const cards = page.locator("section[data-slice-type='home_page_anim'] a");
   await expect(cards.first()).toBeAttached({ timeout: 20_000 });
-  await expect(cards.locator("p")).toHaveCount(0);
   const card = page.locator(`section[data-slice-type='home_page_anim'] a[href='${href}']`);
   await card.hover();
   await expect(card.locator("p")).toHaveText(line);
@@ -113,6 +112,8 @@ test("a deferred annotation stays held until the client answers", () => {
   }
 });
 
+type Check = (route: string, head: string[]) => Promise<void>;
+
 // Every page the sitemap lists, plus any listed by hand, so a page added
 // later is covered without editing this file.
 async function forEachPage(page: Page, request: APIRequestContext, check: Check) {
@@ -126,14 +127,13 @@ async function forEachPage(page: Page, request: APIRequestContext, check: Check)
   for (const route of routes) {
     if (route === "/") await homeCardsReady(page);
     else expect((await page.goto(route))?.status(), `${route} must exist`).toBe(200);
-    // The head a search result or a share card shows.
+    // The words a search result or a share card shows; an image's address is not one.
     const head = await page
-      .locator("title, meta[name='description'], meta[property^='og:']")
+      .locator("title, meta[name='description'], meta[property^='og:']:not([property^='og:image'])")
       .evaluateAll((els) => els.map((e) => e.textContent || e.getAttribute("content") || ""));
     await check(route, head);
   }
 }
-type Check = (route: string, head: string[]) => Promise<void>;
 
 test("held annotations have not reached any page", async ({ page, request }) => {
   await forEachPage(page, request, async (route, head) => {
@@ -162,10 +162,17 @@ test("no page spells the name with a lowercase g", async ({ page, request }) => 
     const visible = await page.locator("body").evaluate((body) => {
       const copy = body.cloneNode(true) as HTMLElement;
       copy.querySelectorAll("script, style, noscript").forEach((e) => e.remove());
-      return copy.textContent ?? "";
+      // One line per text node: a heading's last word would otherwise run into
+      // the paragraph below it ("What We DoRevogen") and hide a wrong name.
+      const lines: string[] = [];
+      const nodes = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+      while (nodes.nextNode()) lines.push(nodes.currentNode.textContent ?? "");
+      return lines.join("\n");
     });
     expect(visible, `${route} shows the name at all`).toContain("RevoGen");
-    const wrong = [visible, ...head].join("\n").match(/.{0,40}\bRevogen\b.{0,40}/g) ?? [];
-    expect(wrong, `"Revogen" on ${route}`).toEqual([]);
+    // The web address is lowercase, and right.
+    const wrong =
+      [visible, ...head].join("\n").match(/.{0,40}\b[Rr]evogen\b(?!\.com).{0,40}/g) ?? [];
+    expect(wrong, `the name misspelt on ${route}`).toEqual([]);
   });
 });

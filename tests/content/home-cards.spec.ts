@@ -2,7 +2,8 @@ import { test, expect } from "@playwright/test";
 
 // The home cards when an editor fills them (P1-120, #161), from
 // /dev/home-cards-fixture: seven rows, of which three are half filled and one
-// is a fourth good card. The code's own cards are pinned in tests/copy.
+// is a fourth good card. The live page fills its cards in Prismic, and tests/copy
+// pins their lines. No test renders the code's own fallback cards.
 
 test.beforeEach(async ({ page }) => {
   await page.route("https://images.prismic.io/**", (route) => route.abort());
