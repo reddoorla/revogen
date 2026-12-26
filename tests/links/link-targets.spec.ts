@@ -67,8 +67,16 @@ test.describe("rendered links on /dev/link-fixtures", () => {
     const text = "text" in field ? String(field.text) : name;
 
     test(`button: ${name}`, async ({ page }) => {
-      const link = page.locator(`[data-case="${name}"] a`);
+      const link = page.getByTestId("buttons").locator(`[data-case="${name}"] a`);
       await expect(link).toHaveCount(1);
+      expect(await link.getAttribute("target")).toBe(want.target ?? null);
+      expect(await link.getAttribute("rel")).toBe(want.rel ?? null);
+    });
+
+    test(`hub document: ${name}`, async ({ page }) => {
+      const link = page.getByTestId("hub").locator(`[data-case="${name}"] a`);
+      await expect(link).toHaveCount(1);
+      expect(await link.getAttribute("href")).toBe("url" in field ? field.url : null);
       expect(await link.getAttribute("target")).toBe(want.target ?? null);
       expect(await link.getAttribute("rel")).toBe(want.rel ?? null);
     });
@@ -110,7 +118,7 @@ test.describe("rendered links on /dev/link-fixtures", () => {
 
     for (const name of ["mediaPdf", "internalPdf"]) {
       const popup = context.waitForEvent("page");
-      await page.locator(`[data-case="${name}"] a`).click();
+      await page.getByTestId("buttons").locator(`[data-case="${name}"] a`).click();
       await (await popup).close();
       // DelayedLink navigates 400ms after the click; look once that has passed.
       await page.waitForTimeout(600);
@@ -119,7 +127,7 @@ test.describe("rendered links on /dev/link-fixtures", () => {
     }
 
     // The control: a link that does start the transition shows this same overlay.
-    await page.locator('[data-case="internalPage"] a').click();
+    await page.getByTestId("buttons").locator('[data-case="internalPage"] a').click();
     await expect(overlay).toHaveCount(1);
   });
 });

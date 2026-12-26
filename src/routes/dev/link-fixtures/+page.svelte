@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { RichTextField } from "@prismicio/client";
   import DefaultButton from "$lib/components/Buttons/DefaultButton.svelte";
+  import HubDocLink from "$lib/components/HubDocLink.svelte";
   import RichText from "$lib/components/RichText/RichText.svelte";
   import * as fixtures from "../../../../tests/links/fixtures";
 
@@ -52,6 +53,11 @@
       <div data-case={name}>
         <DefaultButton href={"url" in field ? field.url : ""} {field}>{name}</DefaultButton>
       </div>
+    {/each}
+  </section>
+  <section data-testid="hub">
+    {#each cases as [name, field] (name)}
+      <div data-case={name}><HubDocLink doc={field} /></div>
     {/each}
   </section>
   <section data-testid="rich-text">
