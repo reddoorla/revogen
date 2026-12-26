@@ -6,14 +6,39 @@
 
   const cases = Object.entries(fixtures);
 
-  const richText = cases.map(([, field]) => {
-    const text = "text" in field ? String(field.text) : "";
-    return {
-      type: "paragraph",
-      text,
-      spans: [{ type: "hyperlink", start: 0, end: text.length, data: field }],
-    };
-  }) as unknown as RichTextField;
+  const linkedParagraph = (text: string, data: unknown) => ({
+    type: "paragraph",
+    text,
+    spans: [{ type: "hyperlink", start: 0, end: text.length, data }],
+  });
+
+  const richText = [
+    ...cases.map(([, field]) => linkedParagraph("text" in field ? String(field.text) : "", field)),
+    // A document deleted since the link was made: Prismic sends no url for it.
+    linkedParagraph("Deleted page", {
+      link_type: "Document",
+      id: "deleted",
+      type: "page",
+      tags: [],
+      isBroken: true,
+    }),
+  ] as unknown as RichTextField;
+
+  const image = (alt: string, linkTo?: unknown) => ({
+    type: "image",
+    id: alt,
+    alt,
+    url: "https://images.prismic.io/revogen/fixture.png?auto=format,compress",
+    copyright: null,
+    dimensions: { width: 40, height: 40 },
+    edit: { x: 0, y: 0, zoom: 1, background: "transparent" },
+    linkTo,
+  });
+
+  const richTextImages = [
+    ...cases.map(([name, field]) => image(name, field)),
+    image("unlinked"),
+  ] as unknown as RichTextField;
 </script>
 
 <svelte:head>
@@ -31,5 +56,8 @@
   </section>
   <section data-testid="rich-text">
     <RichText field={richText} />
+  </section>
+  <section data-testid="rich-text-images">
+    <RichText field={richTextImages} />
   </section>
 </main>
