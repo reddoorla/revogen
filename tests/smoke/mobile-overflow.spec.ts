@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { siteFontReady } from "./site-font";
 
 /**
  * No visible text may leave the screen on a small phone. The page clips
@@ -17,7 +18,7 @@ for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 844 });
     for (const path of paths) {
       await page.goto(path, { waitUntil: "domcontentloaded" });
-      await page.evaluate(() => document.fonts.ready);
+      await siteFontReady(page);
       const { read, cut } = await page.evaluate(() => {
         const cut: string[] = [];
         let read = 0;

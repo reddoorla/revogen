@@ -12,6 +12,10 @@ import { test, expect, type Page } from "@playwright/test";
  * /ocular carries two Rive slices and is the smallest page that has any.
  */
 const ROUTE = "/ocular";
+
+// The default 30s covers the whole test, page load included.
+test.describe.configure({ timeout: 90_000 });
+
 /** The box that wraps each Rive canvas (TwoCol/index.svelte); it says how the load went. */
 const RIVE_BOX = "section[data-slice-type='two_col'] [data-rive-state]";
 

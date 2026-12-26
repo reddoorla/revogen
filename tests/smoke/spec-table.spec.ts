@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { siteFontReady } from "./site-font";
 
 /**
  * The product spec tables (ProductSpecTable.svelte). Their columns had fixed
@@ -6,7 +7,12 @@ import { test, expect } from "@playwright/test";
  * 768px, 53 of 283 cells were wider than their column and 25 sat on the text
  * beside them (#149). No text may leave its own cell, and no table its box.
  */
-const PAGES = ["/surgical-grafts/allografts", "/surgical-grafts/sports-medicine", "/wound-care"];
+const PAGES = [
+  "/surgical-grafts/allografts",
+  "/surgical-grafts/sports-medicine",
+  "/wound-care",
+  "/ocular",
+];
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -15,7 +21,7 @@ for (const width of [390, 768, 900, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of PAGES) {
       await page.goto(path, { waitUntil: "domcontentloaded" });
-      await page.evaluate(() => document.fonts.ready);
+      await siteFontReady(page);
       const { cells, tables, faults } = await page.evaluate(() => {
         const faults: string[] = [];
         const tables = [...document.querySelectorAll<HTMLElement>('[role="table"]')];
@@ -30,6 +36,11 @@ for (const width of [390, 768, 900, 1024, 1280, 1440]) {
             text.selectNodeContents(cell);
             const over = text.getBoundingClientRect().right - cell.getBoundingClientRect().right;
             if (over > 1) faults.push(`"${cell.textContent.trim()}" is ${Math.round(over)}px over`);
+            // RBA2001FD-S broken at its hyphen reads as RBA2001FD, another product.
+            const last = cell === cell.parentElement?.lastElementChild;
+            const lines = new Set([...text.getClientRects()].map((r) => Math.round(r.top))).size;
+            if (last && cell.role === "cell" && lines > 1)
+              faults.push(`part number "${cell.textContent.trim()}" is on ${lines} lines`);
           }
         }
         return { cells, tables: tables.length, faults };

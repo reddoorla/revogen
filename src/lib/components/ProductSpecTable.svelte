@@ -35,8 +35,9 @@
 
   const noSizes = $derived(tableColumn === "desc & #, no sizes");
   const twoSizes = $derived(tableColumn === "desc and two sizes and #");
-  // The part number may wrap past a third of the table, so a long one cannot
-  // squeeze the description.
+  // The part number's heading may wrap past a third of the table, to leave the
+  // description its room. The number itself never breaks: "RBA2001FD-S" split at
+  // its hyphen reads as another product.
   const columns = $derived(
     [
       "minmax(min-content, 1fr)",
@@ -85,7 +86,7 @@
         <p role="cell" class="lg:whitespace-nowrap">{product.size_two}</p>
       {/if}
       <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-      <p role="cell">{product.product_number}</p>
+      <p role="cell" class="whitespace-nowrap">{product.product_number}</p>
     </div>
   {/each}
 </div>
