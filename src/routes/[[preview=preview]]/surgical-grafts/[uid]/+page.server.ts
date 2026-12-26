@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit";
-import { NotFoundError, RepositoryNotFoundError } from "@prismicio/client";
+import { NotFoundError, ParsingError, RepositoryNotFoundError } from "@prismicio/client";
 
 import { createClient } from "$lib/prismicio";
 import { SITE_NAME, titleFromUid } from "$lib/site";
@@ -15,7 +15,14 @@ export async function load({ params, fetch, cookies, parent }) {
     // Only "no such document" is a 404. Anything else (Prismic unreachable, a
     // bad ref, the repository itself missing) stays a 500, so an outage is
     // never served as "not found". RepositoryNotFoundError extends NotFoundError.
-    if (!(e instanceof NotFoundError) || e instanceof RepositoryNotFoundError) throw e;
+    // One more 404: the client does not escape a backslash, so a uid ending in one
+    // (/surgical-grafts/a%5C) makes a query Prismic refuses to parse, and no uid
+    // holds a backslash (#177). Prismic refuses other queries the same way, for
+    // instance after a mistake in `routes`; those stay a 500.
+    const noSuchPage =
+      (e instanceof NotFoundError && !(e instanceof RepositoryNotFoundError)) ||
+      (e instanceof ParsingError && params.uid.includes("\\"));
+    if (!noSuchPage) throw e;
     const message = settings?.not_found_message || 'Page "{page}" not found';
     throw error(
       404,
