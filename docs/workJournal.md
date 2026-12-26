@@ -410,6 +410,8 @@ The proof is `tests/smoke/slice-simulator.spec.ts`, which reads the build manife
 
 ## 2026-10-14 — Every PDF link opens in a new window (`claude/tender-cray-k5lhcl`)
 
+> Superseded in part by 2026-12-26 — The open issues, cleared in four PRs.
+
 Erik asked in #revogen whether PDF links should open in a new window, and Meagan confirmed they should. Prismic has no per-link control that editors were using here, so the rule is now in code, in `src/lib/links.ts`. A link gets `target="_blank" rel="noopener noreferrer"` in two cases. The first is a Media link with a `.pdf` name or kind `document`. The second is any URL whose **path** ends in `.pdf`. The query and hash are ignored, so a Dropbox share link `…/Allograft_Combined-1009.pdf?rlkey=…&dl=0` counts, while `?format=pdf` does not. Buttons get the rule through `DelayedLink`, and rich text gets it through a `RichText` wrapper with a `hyperlink` serializer that every slice now imports in place of `PrismicRichText`.
 
 One belief was corrected on contact. Every slice passed `button.url` to `DefaultButton` and threw the rest of the field away, so an editor's own "open in new tab" on a button had never reached the page. Buttons now receive the whole field, and the editor's target wins. `DelayedLink` used to skip its page transition for any href that _contained_ ".pdf". It now skips the transition for any link that opens elsewhere. Because of that, an internal link an editor set to a new tab no longer gets hijacked into a same-tab `goto`.
@@ -609,3 +611,23 @@ The smoke test was red first: `expect(response?.status()).toBe(404)` received 50
 The bring-main script (`reddoorla/reddoor-maintenance` `scripts/staging-bring-main.mjs`) stopped here for the first time on this repo. `main` carried the non-major group (#172) and `staging` carried two lock-file maintenance runs (#173, #175), so `pnpm-lock.yaml` conflicted, and pnpm 12.10.0 refused its own merge with `ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY`: no entry for `rolldown@1.5.0`. The same script merged la-homelessness-youth's conflicted lockfile the same morning, so it is this pair of lockfiles, not pnpm 12.10.0 in general.
 
 The runbook's hand route worked: start from `staging`'s lockfile and run `pnpm install --lockfile-only` on the merged tree. pnpm changed nothing, so the result is byte-identical to `staging`'s. That is normally the thing to be suspicious of, one side taken whole. It is right here because both branches have the same `package.json` and nothing on `main` is newer: the script's regression check prints `[]` for this lockfile and a list of downgrades (`@lucide/svelte` 1.94.0 to 1.91.0 first) when it is given `main`'s instead. A frozen install passes. The only thing that came from `main` is `.nvmrc`.
+
+## 2026-12-26 — The open issues, cleared in four PRs (#183, #184, #185 and `claude/issue-cleanup-layout`)
+
+Package 26 of the fleet issue cleanup (P1-168). Each issue was checked again before any work, and each fix had a test that failed first.
+
+**Server (#183).** `/surgical-grafts/a%5C` answered 500 because Prismic refuses a backslash in a uid with `api_parsing_error`, not "not found". The first version turned every parsing error into a 404. Review caught that the client raises the same error for every 400, so a mistake in `routes` would have been served as a missing page; the 404 now also needs a backslash in the uid. The sitemap no longer swallows an error: an empty sitemap used to pass the build. The deployed function shipped 43 source maps, 1.3 MB of its 8.6 MB, and ships none now.
+
+**The spec tables were worse than the issue said.** #149 reported descriptions that wrap and one size 12px over at 1024px. Measured over all 283 cells, 53 were wider than their column at 768px, and 25 of those sat on the text beside them. The columns had fixed widths, so they could not help it. Each table is now one grid that every row shares: sizes and part numbers take what they need, and the description takes the rest. No cell overruns at any of the eight widths measured, 390 to 1920, and wrapped cells fell from 50 to 28 at 1280 and from 41 to 0 at 1920. The cost is that below 1024px a size may break between its number and "mm". A part number never breaks: at 768px "RBA2001FD-S" used to split at its hyphen, and RBA2001FD is another product.
+
+**The theme's breakpoints never applied.** `--screen-*` is not a name Tailwind v4 reads. Deleting the four lines leaves the built CSS byte-identical, so `xl` has been 1280px all along, not 1340px. Renaming them to `--breakpoint-*` would have moved `sm` and `xl` on every page, so they were deleted instead.
+
+**The flaky Rive test was waiting for the wrong thing (#86).** Rive reports a failed file only after its own WASM has loaded, and the test allowed five seconds for both. The box now says `data-rive-state`, and the test waits for `error`. It passed 8 runs of 8 while a production build ran on the same machine.
+
+**The page title was cut on small phones (#120).** At 48px "Opportunities" is about 344px wide, so a 320px screen cut both ends. Every page title now shrinks below 375px, to 41px at 320. Review caught that the new test could pass on the old bug: the font's stylesheet arrives after the page, and the fallback font is narrower, so the test now waits for the real font.
+
+**The PDF rule had missed the Distributor Resource Hub (#97, #184).** The operator's answer is that only PDFs open in a new window. The hub's document links never used the shared rule: they always opened one, so its one PowerPoint file got a blank tab and a download. This PR's own description first said the opposite, and review caught it. Uploads are now judged by their name or address, not by Prismic's `kind`, which corrects the 2026-10-14 entry.
+
+**A mutation that proved nothing.** Changing the code's fallback words to "Revogen" left the copy test green, because the published `settings` document supplies those words now. Mutating what the page renders turned it red.
+
+**Not code.** The empty text slices on About, Ocular and Home (reddoorla/reddoor-maintenance#2303), and the empty box where Ocular's video waits for consent (#151, item 2), are content. They go in a Prismic release for the operator to publish.

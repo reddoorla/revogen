@@ -48,7 +48,7 @@
   // must never sit *behind* a live canvas: the artboard is transparent outside
   // its artwork, so the still — with its own baked-in labels — shows straight
   // through. Guarded by tests/smoke/rive-fallback.spec.ts.
-  let riveFailed = $state(false);
+  let riveState: "loading" | "ready" | "error" = $state("loading");
 
   const triggerSubmitButton = async (form: HTMLFormElement) => {
     // The central ingest is not idempotent — guard against double submits.
@@ -122,6 +122,7 @@
           alignment: rive.Alignment.Center,
         }),
         onLoad: () => {
+          riveState = "ready";
           riveInstance?.resizeDrawingSurfaceToCanvas();
 
           const vmi = riveInstance?.viewModelInstance;
@@ -150,7 +151,7 @@
         },
         onLoadError: (error) => {
           console.error("Failed to load Rive file:", error);
-          riveFailed = true;
+          riveState = "error";
         },
       });
 
@@ -222,6 +223,7 @@
           </div>
         {:else if isFilled.linkToMedia(slice.primary.rive)}
           <div
+            data-rive-state={riveState}
             class="relative w-full {slice.primary.image_aspect === '4:3'
               ? 'aspect-4/3'
               : slice.primary.image_aspect === '3:4'
@@ -237,8 +239,8 @@
             <!-- Fallback: the product still, rendered only once Rive has reported
                  a load error. Editors set both an image and a .riv on these
                  slices; without this, any Rive failure left an empty box. While
-                 Rive is live the still is NOT rendered — see `riveFailed`. -->
-            {#if riveFailed && isFilled.image(slice.primary.image)}
+                 Rive is live the still is NOT rendered — see `riveState`. -->
+            {#if riveState === "error" && isFilled.image(slice.primary.image)}
               <PrismicImage
                 field={slice.primary.image}
                 sizes={MEDIA_COLUMN_SIZES}

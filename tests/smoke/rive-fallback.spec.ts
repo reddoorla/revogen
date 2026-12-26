@@ -12,8 +12,12 @@ import { test, expect, type Page } from "@playwright/test";
  * /ocular carries two Rive slices and is the smallest page that has any.
  */
 const ROUTE = "/ocular";
-/** The aspect-ratio box that wraps each Rive canvas (TwoCol/index.svelte). */
-const RIVE_BOX = "div:has(> canvas)";
+
+// The default 30s covers the whole test, page load included.
+test.describe.configure({ timeout: 90_000 });
+
+/** The box that wraps each Rive canvas (TwoCol/index.svelte); it says how the load went. */
+const RIVE_BOX = "section[data-slice-type='two_col'] [data-rive-state]";
 
 /** Resolve once every Rive canvas has a backing store and a painted pixel. */
 async function waitForRivePaint(page: Page) {
@@ -42,6 +46,7 @@ test("Rive slices render the canvas alone — no fallback still behind it", asyn
   const boxes = page.locator(RIVE_BOX);
   expect(await boxes.count(), "Rive slices on the page").toBeGreaterThan(0);
   for (const box of await boxes.all()) {
+    await expect(box).toHaveAttribute("data-rive-state", "ready");
     await expect(
       box.locator("img"),
       "fallback still must not render alongside a live Rive",
@@ -63,6 +68,9 @@ test("Rive slices show the product still when the .riv fails to load", async ({ 
   const boxes = page.locator(RIVE_BOX);
   expect(await boxes.count(), "Rive slices on the page").toBeGreaterThan(0);
   for (const box of await boxes.all()) {
+    // Rive reports the error once its own WASM has loaded, which on a busy
+    // machine takes longer than an assertion's default 5s (#86).
+    await expect(box).toHaveAttribute("data-rive-state", "error", { timeout: 30_000 });
     await box.scrollIntoViewIfNeeded();
     await expect(box.locator("img"), "fallback still after Rive load error").toBeVisible();
   }

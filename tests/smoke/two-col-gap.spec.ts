@@ -35,7 +35,13 @@ const REQUIRED_LAYOUTS = [
 // A cold dev server compiles for well over the default 30s (contact-form-e2e.spec.ts).
 test.describe.configure({ timeout: 90_000 });
 
-type Measured = { variation: string; layout: string; sideBySide: boolean; gap: number };
+type Measured = {
+  variation: string;
+  layout: string;
+  sideBySide: boolean;
+  gap: number;
+  stackedGap: number;
+};
 
 /** The gap between the two columns' content boxes (padding excluded), per TwoCol. */
 async function measure(page: Page): Promise<Measured[]> {
@@ -54,18 +60,22 @@ async function measure(page: Page): Promise<Measured[]> {
               left: r.left + parseFloat(cs.paddingLeft),
               right: r.right - parseFloat(cs.paddingRight),
               top: r.top,
+              contentTop: r.top + parseFloat(cs.paddingTop),
+              contentBottom: r.bottom - parseFloat(cs.paddingBottom),
             };
           })
           .sort((a, b) => a.left - b.left);
         const [a, b] = boxes;
         const sideBySide =
           boxes.length === 2 && Math.abs(a.left - b.left) > 1 && Math.abs(a.top - b.top) < 100;
+        const [upper, lower] = [...boxes].sort((p, q) => p.contentTop - q.contentTop);
         const variation = s.dataset.sliceVariation ?? "";
         return {
           variation,
           layout: `${variation}:${getComputedStyle(s.firstElementChild as Element).flexDirection}`,
           sideBySide,
           gap: sideBySide ? Math.round(b.left - a.right) : 0,
+          stackedGap: sideBySide ? 0 : Math.round(lower.contentTop - upper.contentBottom),
         };
       }),
   );
@@ -107,12 +117,16 @@ test("TwoCol at 768px keeps its tablet spacing", async ({ page }) => {
   }
 });
 
-test("TwoCol at 390px stays stacked", async ({ page }) => {
+test("TwoCol at 390px stays stacked, with its phone spacing", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of PAGES) {
     await page.goto(path, { waitUntil: "domcontentloaded" });
     for (const [i, s] of (await measure(page)).entries()) {
       expect(s.sideBySide, `${path} #${i} (${s.variation}) stacked at 390px`).toBe(false);
+      // The 100px belongs to the side-by-side layout only (#151).
+      expect(s.stackedGap, `${path} #${i} (${s.variation}) stacked gap at 390px`).toBe(
+        s.variation === "tableText" ? 24 : 48,
+      );
     }
   }
 });
