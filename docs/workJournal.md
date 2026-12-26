@@ -609,3 +609,19 @@ The smoke test was red first: `expect(response?.status()).toBe(404)` received 50
 The bring-main script (`reddoorla/reddoor-maintenance` `scripts/staging-bring-main.mjs`) stopped here for the first time on this repo. `main` carried the non-major group (#172) and `staging` carried two lock-file maintenance runs (#173, #175), so `pnpm-lock.yaml` conflicted, and pnpm 12.10.0 refused its own merge with `ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY`: no entry for `rolldown@1.5.0`. The same script merged la-homelessness-youth's conflicted lockfile the same morning, so it is this pair of lockfiles, not pnpm 12.10.0 in general.
 
 The runbook's hand route worked: start from `staging`'s lockfile and run `pnpm install --lockfile-only` on the merged tree. pnpm changed nothing, so the result is byte-identical to `staging`'s. That is normally the thing to be suspicious of, one side taken whole. It is right here because both branches have the same `package.json` and nothing on `main` is newer: the script's regression check prints `[]` for this lockfile and a list of downgrades (`@lucide/svelte` 1.94.0 to 1.91.0 first) when it is given `main`'s instead. A frozen install passes. The only thing that came from `main` is `.nvmrc`.
+
+## 2026-12-26 — The open issues, cleared in four PRs (#183, #184, #185 and `claude/issue-cleanup-layout`)
+
+Package 26 of the fleet issue cleanup (P1-168). Each issue was checked again before any work, and each fix had a test that failed first.
+
+**Server (#183).** `/surgical-grafts/a%5C` answered 500 because Prismic refuses a backslash in a uid with `api_parsing_error`, not "not found". The first version turned every parsing error into a 404. Review caught that the client raises the same error for every 400, so a mistake in `routes` would have been served as a missing page; the 404 now also needs a backslash in the uid. The sitemap no longer swallows an error: an empty sitemap used to pass the build. The deployed function shipped 43 source maps, 1.3 MB of its 8.6 MB, and ships none now.
+
+**The spec tables were worse than the issue said.** #149 reported descriptions that wrap and one size 12px over at 1024px. Measured over all 283 cells, 53 were wider than their column at 768px, and 25 of those sat on the text beside them. The columns had fixed widths, so they could not help it. Each table is now one grid that every row shares: sizes and part numbers take what they need, and the description takes the rest. No cell overruns at any width from 390 to 1920, and wrapped cells fell from 50 to 28 at 1280 and from 41 to 0 at 1920. The cost is that at 768px one more cell wraps than before (75, was 74), and below 1024px a size may break between its number and "mm".
+
+**The theme's breakpoints never applied.** `--screen-*` is not a name Tailwind v4 reads. Deleting the four lines leaves the built CSS byte-identical, so `xl` has been 1280px all along, not 1340px. Renaming them to `--breakpoint-*` would have moved `sm` and `xl` on every page, so they were deleted instead.
+
+**The flaky Rive test was waiting for the wrong thing (#86).** Rive reports a failed file only after its own WASM has loaded, and the test allowed five seconds for both. The box now says `data-rive-state`, and the test waits for `error`. It passed 8 runs of 8 while a production build ran on the same machine.
+
+**Two mutations that proved nothing.** Changing the code's fallback words to "Revogen" left the copy test green, because the published `settings` document supplies those words now. Mutating what the page renders turned it red.
+
+**Not code.** The empty text slices on About, Ocular and Home (reddoorla/reddoor-maintenance#2303), and the empty box where Ocular's video waits for consent (#151, item 2), are content. They go in a Prismic release for the operator to publish.
