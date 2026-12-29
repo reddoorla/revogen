@@ -159,8 +159,8 @@
   {#if "field" in image}
     {#if isFilled.image(image.field)}
       <PrismicImage
-        field={image.field}
-        alt={image.alt as ""}
+        field={{ ...image.field, alt: image.alt }}
+        fallbackAlt=""
         sizes="(min-width: 768px) 25vw, 70vw"
         class={className}
       />

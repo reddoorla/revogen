@@ -1,15 +1,10 @@
 <script lang="ts">
-  import { asLinkAttrs } from "@prismicio/client";
   import type { RichTextComponentProps } from "@prismicio/svelte";
-  import { linkTargetAttrs } from "$lib/links";
+  import RichTextLink from "./RichTextLink.svelte";
 
   const { node, children }: RichTextComponentProps = $props();
-
-  const field = $derived(node.type === "hyperlink" ? node.data : undefined);
-  const base = $derived(asLinkAttrs(field));
-  const targetAttrs = $derived(linkTargetAttrs(base.href, field));
 </script>
 
-<a href={base.href} target={targetAttrs.target ?? base.target} rel={targetAttrs.rel ?? base.rel}>
+<RichTextLink field={node.type === "hyperlink" ? node.data : undefined}>
   {@render children()}
-</a>
+</RichTextLink>

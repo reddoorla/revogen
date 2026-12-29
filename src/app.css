@@ -2,10 +2,7 @@
 @import "tailwindcss";
 
 @theme {
-  --screen-sm: 560px;
-  --screen-md: 768px;
-  --screen-lg: 1024px;
-  --screen-xl: 1340px;
+  /* Breakpoints are Tailwind's defaults: sm 640, md 768, lg 1024, xl 1280. */
 
   /* The space between the two columns of a TwoCol slice from `lg` (1024px) up:
      `lg:gap-column-gap` / `lg:pl-column-gap` / `lg:pr-column-gap`. Erik asked for
@@ -229,7 +226,9 @@ span {
 
 @media only screen and (max-width: 786px) {
   h1 {
-    font-size: 48px;
+    /* Shrinks below 375px, where the longest title word, "Opportunities", is
+       wider than the column at 48px (#120). */
+    font-size: min(48px, 12.8vw);
   }
 
   h2 {

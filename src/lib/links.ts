@@ -20,12 +20,12 @@ function fieldUrl(field: LinkField | null | undefined): string | undefined {
   return field && "url" in field && typeof field.url === "string" ? field.url : undefined;
 }
 
+/** A PDF by its address, or by an uploaded file's name. Other uploads (Word, slides) are not (#97). */
 export function isPdfLink(field: LinkField | null | undefined, href?: string | null): boolean {
   if (isPdfUrl(href) || isPdfUrl(fieldUrl(field))) return true;
   if (!field || field.link_type !== "Media" || !("url" in field)) return false;
   const name = "name" in field && typeof field.name === "string" ? field.name : "";
-  const kind = "kind" in field && typeof field.kind === "string" ? field.kind : "";
-  return name.toLowerCase().endsWith(".pdf") || kind === "document";
+  return name.toLowerCase().endsWith(".pdf");
 }
 
 export function linkTargetAttrs(

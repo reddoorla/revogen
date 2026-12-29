@@ -1,8 +1,11 @@
 <script lang="ts">
   // Shared product spec table for the TwoCol `imageTableText` and `tableText`
   // variations. Renders an ARIA table (role="table"/row/columnheader/cell) so
-  // screen readers get row/column association, while keeping the existing flex
-  // layout (column widths + whitespace-nowrap on size cells) intact.
+  // screen readers get row/column association. One grid sizes the columns for
+  // every row (each row is a subgrid): the sizes and the part number take what
+  // they need, and the description takes the rest, so a size never runs into the
+  // next column. When a row is full the description wraps first; below lg a size may
+  // break between its number and unit too, or the table would not fit (#149).
   interface ProductRow {
     description?: string | null;
     size_one?: string | null;
@@ -32,43 +35,58 @@
 
   const noSizes = $derived(tableColumn === "desc & #, no sizes");
   const twoSizes = $derived(tableColumn === "desc and two sizes and #");
-  const descWidth = $derived(noSizes ? "w-2/3" : "w-1/3");
+  // The part number's heading may wrap past a third of the table, to leave the
+  // description its room. The number itself never breaks: "RBA2001FD-S" split at
+  // its hyphen reads as another product.
+  const columns = $derived(
+    [
+      "minmax(min-content, 1fr)",
+      ...(noSizes ? [] : ["auto"]),
+      ...(twoSizes ? ["auto"] : []),
+      "fit-content(33%)",
+    ].join(" "),
+  );
 </script>
 
 <!--
-  Roles intentionally turn this flex layout into an accessible table. Svelte's
+  Roles intentionally turn this grid into an accessible table. Svelte's
   a11y linter flags `columnheader`/`cell` as "interactive" roles on a <p>, which
   is a false positive for table roles — hence the per-element svelte-ignore.
 -->
-<div class="w-full flex flex-col gap-2 {passedClass}" role="table" aria-label={ariaLabel}>
-  <div role="row" class="w-full flex flex-row border-b border-white pb-2">
+<div
+  class="w-full grid gap-y-2 gap-x-2 lg:gap-x-4 {passedClass}"
+  style:grid-template-columns={columns}
+  role="table"
+  aria-label={ariaLabel}
+>
+  <div role="row" class="col-span-full grid grid-cols-subgrid border-b border-white pb-2">
     <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-    <p role="columnheader" class="uppercase {descWidth}">{colOneLabel || "description"}</p>
+    <p role="columnheader" class="uppercase">{colOneLabel || "description"}</p>
     {#if !noSizes}
       <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-      <p role="columnheader" class="uppercase w-1/5">{colTwoLabel || "size"}</p>
+      <p role="columnheader" class="uppercase">{colTwoLabel || "size"}</p>
     {/if}
     {#if twoSizes}
       <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-      <p role="columnheader" class="uppercase w-1/5">{colThreeLabel || "size"}</p>
+      <p role="columnheader" class="uppercase">{colThreeLabel || "size"}</p>
     {/if}
     <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-    <p role="columnheader" class="uppercase w-1/3 ml-auto">{lastColLabel || "part number"}</p>
+    <p role="columnheader" class="uppercase">{lastColLabel || "part number"}</p>
   </div>
   {#each products as product, productIndex (productIndex)}
-    <div role="row" class="w-full flex flex-row">
+    <div role="row" class="col-span-full grid grid-cols-subgrid">
       <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-      <p role="cell" class="{descWidth} pr-4">{product.description}</p>
+      <p role="cell">{product.description}</p>
       {#if !noSizes}
         <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-        <p role="cell" class="w-1/5 pr-2 md:pr-4 whitespace-nowrap">{product.size_one}</p>
+        <p role="cell" class="lg:whitespace-nowrap">{product.size_one}</p>
       {/if}
       {#if twoSizes}
         <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-        <p role="cell" class="w-1/5 pr-2 md:pr-4 whitespace-nowrap">{product.size_two}</p>
+        <p role="cell" class="lg:whitespace-nowrap">{product.size_two}</p>
       {/if}
       <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-      <p role="cell" class="w-1/3 ml-auto">{product.product_number}</p>
+      <p role="cell" class="whitespace-nowrap">{product.product_number}</p>
     </div>
   {/each}
 </div>

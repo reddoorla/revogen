@@ -22,6 +22,26 @@ export const mediaPdfNoExtension = {
   text: "Bare media PDF",
 } as unknown as LinkField;
 
+/** Uploaded, but not a PDF: only PDFs open in a new window (the operator, 2026-12-26, #97). */
+export const mediaDocx = {
+  link_type: "Media",
+  key: "media-docx",
+  kind: "document",
+  id: "media-docx",
+  url: "https://revogen.cdn.prismic.io/revogen/abc_Order-Form.docx",
+  name: "Order-Form.docx",
+  size: "1",
+  text: "Order form",
+} as unknown as LinkField;
+
+/** On this site's own origin, so only its being a PDF keeps it out of the page transition. */
+export const internalPdf = {
+  link_type: "Web",
+  key: "internal-pdf",
+  url: "/files/brochure.pdf",
+  text: "Internal PDF",
+} as unknown as LinkField;
+
 export const webPdfWithQuery = {
   link_type: "Web",
   key: "web-pdf",
