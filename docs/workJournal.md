@@ -663,7 +663,7 @@ opening. Netlify's own line stays.
 
 Two things a copy of another site's `netlify.toml` would have got wrong. Netlify
 applies `[[headers]]` to static files only, so a page a function renders
-(`/contact`, a 404) got nothing; `src/hooks.server.ts` now sets the same values,
+(the `/contact` redirect, a 404) got nothing; `src/hooks.server.ts` now sets the same values,
 and the new spec fails when the two differ. And `/slice-simulator` was
 prerendered, so it would have carried `X-Frame-Options: SAMEORIGIN` and every
 slice preview in Prismic would have failed. It is server-rendered now and names
@@ -674,3 +674,7 @@ The spec frames the page in a real browser. Its first version framed
 cases passed whatever the headers said. It now serves the site under a made-up
 public name. With the simulator treated as an ordinary page two cases go red;
 with no hook, six of seven.
+
+The review found the spec would have stayed green if the simulator were
+prerendered again, because the suite runs on the dev server, where the hook
+answers every page. It now also holds `prerender = false`.
