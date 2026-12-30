@@ -631,3 +631,11 @@ Package 26 of the fleet issue cleanup (P1-168). Each issue was checked again bef
 **A mutation that proved nothing.** Changing the code's fallback words to "Revogen" left the copy test green, because the published `settings` document supplies those words now. Mutating what the page renders turned it red.
 
 **Not code.** The empty text slices on About, Ocular and Home (reddoorla/reddoor-maintenance#2303), and the empty box where Ocular's video waits for consent (#151, item 2), are content. They go in a Prismic release for the operator to publish.
+
+## 2026-12-30 — The Ocular video fills its box instead of sitting on top of its still (`claude/ocular-video-crop`)
+
+The Prismic release for #151 put a still behind the "In the Field" video on `/ocular`, and went live on 12-30 with a new fault. The video is 16:9, the box is 4:3, and the player was sized to the box, so Vimeo letterboxed it. The bands had always been there, but they were transparent and showed the page background. With a still behind them they showed strips of a hand that did not line up with the video, at every width.
+
+The player is now 16:9 at the box's full height and centred, so the box crops the sides: a quarter of the video's width at 4:3. The operator chose that over a 16:9 box in Prismic, which would have cropped nothing but made the box 331px tall instead of 442px at 1280 (reddoor-workspace `decisions/2026-12-30-1455-revogen-ocular-video-box.md`). Height alone is enough because no `image_aspect` option is wider than 16:9. A portrait video in this slot would now be wrong: the player would pillarbox it. No page has one; `/ocular` is the only page with a video here.
+
+**What hid it.** The release preview was checked at three widths and looked right, because the check never moved the pointer. `VimeoGate` waits for any first interaction, not for consent, so an unattended screenshot shows only the still. The 12-26 entry says the box "waits for consent"; it does not. The new test presses a key first, then tries every box shape the field offers. On the old code it failed with a player ratio of 1.33.
