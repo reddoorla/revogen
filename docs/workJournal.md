@@ -631,3 +631,15 @@ Package 26 of the fleet issue cleanup (P1-168). Each issue was checked again bef
 **A mutation that proved nothing.** Changing the code's fallback words to "Revogen" left the copy test green, because the published `settings` document supplies those words now. Mutating what the page renders turned it red.
 
 **Not code.** The empty text slices on About, Ocular and Home (reddoorla/reddoor-maintenance#2303), and the empty box where Ocular's video waits for consent (#151, item 2), are content. They go in a Prismic release for the operator to publish.
+
+## 2026-12-30 — Maintenance tools 0.127.0, and a contact form that does not wait on a hung Prismic
+
+The confirmation email's wording is read from Prismic while a visitor's form is being sent. If Prismic accepted the connection and then went quiet, that read had no time limit, so the visitor waited until the function was killed (reddoorla/hedloc#88). `@reddoorla/maintenance` 0.127.0 gives each read a limit and falls back to its own wording. `reply-copy.ts` now also passes the package's abort signal to Prismic's client. Without that the limit frees the form but not the request: the client shares one in-flight request per URL, so a hung one would hold up later page loads as well.
+
+This site has no unit-test runner, so nothing here pins the signal; the same file is pinned in reddoor-starter.
+
+The prerendered pages are the same HTML before and after.
+
+`main-gate.yml` is the current template: a failure that is not the network's is reported at once instead of after 40 seconds (reddoorla/reddoor-maintenance#1897).
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
