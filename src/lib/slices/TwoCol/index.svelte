@@ -211,11 +211,14 @@
                 class="absolute w-full h-full object-cover"
               />
             {/if}
+            <!-- 16:9 at the box's full height, so the box crops the sides. A player
+                 the box's own size letterboxes, and the still shows in the bands.
+                 No `image_aspect` is wider than 16:9, so height is enough. -->
             <VimeoGate>
               <iframe
                 title={page.data.settings?.video_title || "video"}
                 src={`https://player.vimeo.com/video/${slice.primary.vimeo_id}?background=1&muted=1&loop=1&autoplay=1&dnt=1`}
-                class="absolute w-full h-full contrast-[1.15]"
+                class="absolute left-1/2 h-full aspect-video -translate-x-1/2 contrast-[1.15]"
                 frameborder="0"
                 allowfullscreen
               ></iframe>

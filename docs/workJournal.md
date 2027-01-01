@@ -631,3 +631,50 @@ Package 26 of the fleet issue cleanup (P1-168). Each issue was checked again bef
 **A mutation that proved nothing.** Changing the code's fallback words to "Revogen" left the copy test green, because the published `settings` document supplies those words now. Mutating what the page renders turned it red.
 
 **Not code.** The empty text slices on About, Ocular and Home (reddoorla/reddoor-maintenance#2303), and the empty box where Ocular's video waits for consent (#151, item 2), are content. They go in a Prismic release for the operator to publish.
+
+## 2026-12-30 — The Ocular video fills its box instead of sitting on top of its still (`claude/ocular-video-crop`)
+
+The Prismic release for #151 put a still behind the "In the Field" video on `/ocular`, and went live on 12-30 with a new fault. The video is 16:9, the box is 4:3, and the player was sized to the box, so Vimeo letterboxed it. The bands had always been there, but they were transparent and showed the page background. With a still behind them they showed strips of a hand that did not line up with the video, at every width.
+
+The player is now 16:9 at the box's full height and centred, so the box crops the sides: a quarter of the video's width at 4:3. The operator chose that over a 16:9 box in Prismic, which would have cropped nothing but made the box 331px tall instead of 442px at 1280 (reddoor-workspace `decisions/2026-12-30-1455-revogen-ocular-video-box.md`). Height alone is enough because no `image_aspect` option is wider than 16:9. A portrait video in this slot would now be wrong: the player would pillarbox it. No page has one; `/ocular` is the only page with a video here.
+
+**What hid it.** The release preview was checked at three widths and looked right, because the check never moved the pointer. `VimeoGate` waits for any first interaction, not for consent, so an unattended screenshot shows only the still. The 12-26 entry says the box "waits for consent"; it does not. The new test presses a key first, then tries every box shape the field offers. On the old code it failed with a player ratio of 1.33.
+
+## 2026-12-30 — Maintenance tools 0.127.0, and a contact form that does not wait on a hung Prismic
+
+The confirmation email's wording is read from Prismic while a visitor's form is being sent. If Prismic accepted the connection and then went quiet, that read had no time limit, so the visitor waited until the function was killed (reddoorla/hedloc#88). `@reddoorla/maintenance` 0.127.0 gives each read a limit and falls back to its own wording. `reply-copy.ts` now also passes the package's abort signal to Prismic's client. Without that the limit frees the form but not the request: the client shares one in-flight request per URL, so a hung one would hold up later page loads as well.
+
+This site has no unit-test runner, so nothing here pins the signal; the same file is pinned in reddoor-starter.
+
+The prerendered pages are the same HTML before and after.
+
+`main-gate.yml` is the current template: a failure that is not the network's is reported at once instead of after 40 seconds (reddoorla/reddoor-maintenance#1897).
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
+
+## 2026-12-30: the standard security headers, without the subdomain rule (`feat/security-headers`)
+
+This site sent none of the fleet's standard security headers, which is one
+reason reddoorla/reddoor-maintenance#1007 stays open. The operator approved them
+on 12-30 ("Add the safe headers"), with one left out: our usual
+`Strict-Transport-Security` line also covers every subdomain of the client's
+address for two years, so a mail or portal host still on plain http would stop
+opening. Netlify's own line stays.
+
+Two things a copy of another site's `netlify.toml` would have got wrong. Netlify
+applies `[[headers]]` to static files only, so a page a function renders
+(the `/contact` redirect, a 404) got nothing; `src/hooks.server.ts` now sets the same values,
+and the new spec fails when the two differ. And `/slice-simulator` was
+prerendered, so it would have carried `X-Frame-Options: SAMEORIGIN` and every
+slice preview in Prismic would have failed. It is server-rendered now and names
+Prismic as its framer instead.
+
+The spec frames the page in a real browser. Its first version framed
+`localhost`, which Chrome refuses from any public page, so the "cannot frame"
+cases passed whatever the headers said. It now serves the site under a made-up
+public name. With the simulator treated as an ordinary page two cases go red;
+with no hook, six of seven.
+
+The review found the spec would have stayed green if the simulator were
+prerendered again, because the suite runs on the dev server, where the hook
+answers every page. It now also holds `prerender = false`.
